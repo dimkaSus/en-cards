@@ -141,3 +141,11 @@ async function init() {
 }
 
 init();
+
+if ("serviceWorker" in navigator) {
+  try {
+    navigator.serviceWorker.register("./sw.js");
+  } catch {
+    // без service worker приложение работает, просто без офлайна
+  }
+}
