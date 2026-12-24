@@ -6,7 +6,6 @@ import csv
 import json
 import random
 import re
-from collections import Counter
 
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 SOURCE = "Octanove Vocabulary Profile C1-C2 v1.0"
@@ -14,8 +13,14 @@ LICENSE = "CC BY-SA 4.0"
 
 
 def load_csv(path):
-    """Читает CSV (utf-8-sig) с колонками headword, pos, CEFR, notes."""
+    """Читает CSV (utf-8-sig) с колонками headword, pos, CEFR, notes.
+
+    В источнике один и тот же (headword, pos) встречается несколько раз
+    (разные значения слова или уровни). Карточка ключуется парой word|pos,
+    поэтому дубли схлопываются: остаётся первая строка.
+    """
     rows = []
+    seen = set()
     with open(path, encoding="utf-8-sig", newline="") as f:
         for i, row in enumerate(csv.DictReader(f), start=2):
             headword = (row.get("headword") or "").strip()
@@ -23,6 +28,9 @@ def load_csv(path):
             level = (row.get("CEFR") or "").strip()
             if not headword:
                 raise ValueError(f"пустой headword в строке {i} файла {path}")
+            if (headword, pos) in seen:
+                continue
+            seen.add((headword, pos))
             rows.append({"headword": headword, "pos": pos, "level": level})
     return rows
 
@@ -43,17 +51,12 @@ def load_translations(path):
     return result
 
 
-def build_words(csv_path, tsv_path, out_path, seed=42, expected_count=2136):
+def build_words(csv_path, tsv_path, out_path, seed=42, expected_count=2076):
     rows = load_csv(csv_path)
     translations = load_translations(tsv_path)
 
     if expected_count is not None and len(rows) != expected_count:
         raise ValueError(f"ожидалось {expected_count} слов в {csv_path}, получено {len(rows)}")
-
-    keys = Counter((r["headword"], r["pos"]) for r in rows)
-    dups = [k for k, n in keys.items() if n > 1]
-    if dups:
-        raise ValueError(f"дубль (word, pos) в {csv_path}: {dups[0][0]} ({dups[0][1]})")
 
     words = []
     for r in rows:
@@ -90,7 +93,7 @@ def main(argv=None):
     parser.add_argument("csv_path")
     parser.add_argument("tsv_path")
     parser.add_argument("out_path")
-    parser.add_argument("--expected-count", type=int, default=2136)
+    parser.add_argument("--expected-count", type=int, default=2076)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)
     try:

@@ -101,13 +101,16 @@ class BuildWordsTest(unittest.TestCase):
         data = self.build([("abject", "adjective", "C1")], [("abject", "adjective", ru)])
         self.assertEqual(data["words"][0]["ru"], ru)
 
-    def test_duplicate_word_pos_in_csv_raises(self):
-        with self.assertRaises(ValueError) as ctx:
-            self.build(
-                [("abhor", "verb", "C1"), ("abhor", "verb", "C1")],
-                [("abhor", "verb", "ненавидеть")],
-            )
-        self.assertIn("abhor", str(ctx.exception))
+    def test_duplicate_word_pos_in_csv_deduped_first_wins(self):
+        # Источник (Octanove) содержит один и тот же (word, pos) для разных значений.
+        # Ключ карточки — word|pos, поэтому дубль схлопывается: остаётся первая строка.
+        data = self.build(
+            [("abhor", "verb", "C1"), ("abhor", "verb", "C2"), ("cloak", "noun", "C1")],
+            [("abhor", "verb", "ненавидеть"), ("cloak", "noun", "плащ")],
+        )
+        self.assertEqual(len(data["words"]), 2)
+        abhor = [w for w in data["words"] if w["word"] == "abhor"][0]
+        self.assertEqual(abhor["level"], "C1")
 
     def test_empty_headword_raises(self):
         with self.assertRaises(ValueError):
