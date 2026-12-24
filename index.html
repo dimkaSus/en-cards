@@ -37,12 +37,30 @@
 
     <section id="done" class="screen done" hidden>
       <h1>На сегодня всё</h1>
+      <p id="todayResult"></p>
       <p id="tomorrow"></p>
     </section>
 
     <footer class="footer">
+      <button id="btnStats" class="link-about" type="button">Статистика</button>
       <button id="btnAbout" class="link-about" type="button">О приложении</button>
     </footer>
+
+    <section id="stats" hidden>
+      <h2>Статистика</h2>
+      <dl class="stat-list">
+        <div class="stat-row"><dt>Сегодня, новых слов</dt><dd id="statToday"></dd></div>
+        <div class="stat-row"><dt>Серия</dt><dd id="statStreak"></dd></div>
+        <div class="stat-row"><dt>Изучено слов</dt><dd id="statLearned"></dd></div>
+        <div class="stat-row"><dt>Закреплено</dt><dd id="statStrong"></dd></div>
+        <div class="stat-row"><dt>К повторению завтра</dt><dd id="statTomorrow"></dd></div>
+      </dl>
+      <div class="box-chart">
+        <div class="box-bar" id="statBoxes" aria-hidden="true"></div>
+        <p class="box-legend">Слова в работе по интервалам — от 1 до 300 дней.</p>
+      </div>
+      <button id="btnBackStats" class="btn btn-forgot" type="button">Назад</button>
+    </section>
 
     <section id="about" hidden>
       <h2>О приложении</h2>

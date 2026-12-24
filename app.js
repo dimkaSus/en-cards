@@ -1,5 +1,5 @@
-import { MAX_SHOWS_PER_SESSION, wordKey, todayISO, buildSession, answerCard } from "./srs.js";
-import { loadState, saveState } from "./store.js";
+import { MAX_SHOWS_PER_SESSION, wordKey, todayISO, buildSession, answerCard, computeStats } from "./srs.js";
+import { loadState, saveState, markActive } from "./store.js";
 
 const POS_RU = {
   noun: "существительное",
@@ -65,6 +65,8 @@ function showDone() {
   current = null;
   $("session").hidden = true;
   $("done").hidden = false;
+  const stats = computeStats(words, state, currentDay());
+  $("todayResult").textContent = `Сегодня — ${stats.newToday} из ${stats.newNorm} новых.`;
   const { tomorrowCount } = buildSession(words, state, currentDay());
   const t = $("tomorrow");
   if (tomorrowCount > 0) {
@@ -91,8 +93,31 @@ function currentDay() {
 }
 
 function applyAnswer(item, answer) {
-  answerCard(state, item, answer, currentDay());
+  const day = currentDay();
+  answerCard(state, item, answer, day);
+  markActive(state, day);
   saveState(storage, state);
+}
+
+function renderStats() {
+  const s = computeStats(words, state, currentDay());
+  $("statToday").textContent =
+    `${s.newToday} из ${s.newNorm}` + (s.newToday >= s.newNorm ? " · норма выполнена" : "");
+  $("statStreak").textContent =
+    s.streak === 0 ? "пока нет" : `${s.streak} ${plural(s.streak, ["день", "дня", "дней"])} подряд`;
+  $("statLearned").textContent = `${s.learned} из ${s.total}`;
+  $("statStrong").textContent = String(s.strong);
+  $("statTomorrow").textContent = String(s.dueTomorrow);
+
+  const bar = $("statBoxes");
+  bar.textContent = "";
+  s.boxes.forEach((count, box) => {
+    if (!count) return;
+    const seg = document.createElement("span");
+    seg.style.flex = `${count}`;
+    seg.style.opacity = String(0.22 + (box / 8) * 0.78);
+    bar.appendChild(seg);
+  });
 }
 
 function onKnow() {
@@ -125,6 +150,13 @@ function bind() {
   $("btnKnow").addEventListener("click", onKnow);
   $("btnForgot").addEventListener("click", onForgot);
   $("btnNext").addEventListener("click", onNext);
+  $("btnStats").addEventListener("click", () => {
+    renderStats();
+    $("stats").hidden = false;
+  });
+  $("btnBackStats").addEventListener("click", () => {
+    $("stats").hidden = true;
+  });
   $("btnAbout").addEventListener("click", () => {
     $("about").hidden = false;
   });

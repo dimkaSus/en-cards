@@ -3,7 +3,7 @@
 export const STORAGE_KEY = "en-cards-v1";
 
 export function defaultState() {
-  return { progress: {}, newTakenDate: null, newTakenCount: 0 };
+  return { progress: {}, newTakenDate: null, newTakenCount: 0, days: {} };
 }
 
 export function loadState(storage) {
@@ -25,6 +25,8 @@ export function loadState(storage) {
       progress: state.progress,
       newTakenDate: state.newTakenDate ?? null,
       newTakenCount: Number.isInteger(state.newTakenCount) ? state.newTakenCount : 0,
+      days:
+        state.days && typeof state.days === "object" && !Array.isArray(state.days) ? state.days : {},
     };
   } catch {
     return defaultState();
@@ -47,5 +49,13 @@ export function bumpNewTaken(state, today) {
   } else {
     state.newTakenCount += 1;
   }
+  return state;
+}
+
+export function markActive(state, day) {
+  if (!state.days || typeof state.days !== "object" || Array.isArray(state.days)) {
+    state.days = {};
+  }
+  state.days[day] = (state.days[day] || 0) + 1;
   return state;
 }

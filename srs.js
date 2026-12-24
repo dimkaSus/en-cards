@@ -3,7 +3,7 @@
 import { bumpNewTaken } from "./store.js";
 
 export const INTERVALS = [1, 3, 7, 16, 35, 75, 150, 300];
-export const DAILY_NEW_LIMIT = 10;
+export const DAILY_NEW_LIMIT = 15;
 export const MAX_SHOWS_PER_SESSION = 3;
 
 export function wordKey(word) {
@@ -42,6 +42,50 @@ export function answerCard(state, item, answer, day) {
     item.isNew = false;
   }
   return state;
+}
+
+export function streakDays(state, today) {
+  const days = state.days || {};
+  let cursor = days[today] ? today : addDays(today, -1);
+  let n = 0;
+  while (days[cursor]) {
+    n += 1;
+    cursor = addDays(cursor, -1);
+  }
+  return n;
+}
+
+export function computeStats(words, state, today) {
+  const progress = state.progress || {};
+  const tomorrow = addDays(today, 1);
+  const newToday = state.newTakenDate === today ? state.newTakenCount : 0;
+
+  let learned = 0;
+  let dueTomorrow = 0;
+  let strong = 0;
+  const boxes = Array(INTERVALS.length + 1).fill(0);
+  for (const w of words) {
+    const entry = progress[wordKey(w)];
+    if (!entry) continue;
+    learned += 1;
+    if (entry.due <= tomorrow) dueTomorrow += 1;
+    if (entry.box >= 5) strong += 1;
+    if (Number.isInteger(entry.box) && entry.box >= 0 && entry.box < boxes.length) {
+      boxes[entry.box] += 1;
+    }
+  }
+
+  return {
+    newToday,
+    newNorm: DAILY_NEW_LIMIT,
+    newRemaining: Math.max(0, DAILY_NEW_LIMIT - newToday),
+    total: words.length,
+    learned,
+    strong,
+    dueTomorrow,
+    boxes,
+    streak: streakDays(state, today),
+  };
 }
 
 function shuffle(items, rng) {

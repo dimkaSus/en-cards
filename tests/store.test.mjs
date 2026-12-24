@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STORAGE_KEY, defaultState, loadState, saveState, bumpNewTaken } from "../store.js";
+import { STORAGE_KEY, defaultState, loadState, saveState, bumpNewTaken, markActive } from "../store.js";
 
 function fakeStorage() {
   const map = new Map();
@@ -20,13 +20,35 @@ test("roundtrip: saveState → loadState", () => {
     progress: { "abhor|verb": { box: 2, due: "2026-12-27" } },
     newTakenDate: "2026-12-24",
     newTakenCount: 3,
+    days: { "2026-12-24": 5 },
   };
   saveState(s, state);
   assert.deepEqual(loadState(s), state);
 });
 
 test("loadState(null) → дефолт", () => {
-  assert.deepEqual(loadState(null), { progress: {}, newTakenDate: null, newTakenCount: 0 });
+  assert.deepEqual(loadState(null), { progress: {}, newTakenDate: null, newTakenCount: 0, days: {} });
+});
+
+test("старый формат без days → days пустой объект", () => {
+  const s = fakeStorage();
+  s.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      progress: { "abhor|verb": { box: 2, due: "2026-12-27" } },
+      newTakenDate: "2026-12-24",
+      newTakenCount: 3,
+    }),
+  );
+  const loaded = loadState(s);
+  assert.deepEqual(loaded.days, {});
+  assert.deepEqual(loaded.progress, { "abhor|verb": { box: 2, due: "2026-12-27" } });
+});
+
+test("days не объект → days пустой объект, прогресс цел", () => {
+  const s = fakeStorage();
+  s.setItem(STORAGE_KEY, JSON.stringify({ progress: {}, days: [] }));
+  assert.deepEqual(loadState(s).days, {});
 });
 
 test("saveState(null, state) не кидает", () => {
@@ -76,5 +98,20 @@ test("bumpNewTaken: тот же день — инкремент", () => {
 test("bumpNewTaken: пустая дата — как новый день", () => {
   const state = defaultState();
   bumpNewTaken(state, "2026-12-24");
-  assert.deepEqual(state, { progress: {}, newTakenDate: "2026-12-24", newTakenCount: 1 });
+  assert.deepEqual(state, { progress: {}, newTakenDate: "2026-12-24", newTakenCount: 1, days: {} });
+});
+
+test("markActive: первый ответ за день — 1, дальше инкремент, разные дни раздельно", () => {
+  const state = defaultState();
+  markActive(state, "2026-12-24");
+  markActive(state, "2026-12-24");
+  markActive(state, "2026-12-25");
+  assert.deepEqual(state.days, { "2026-12-24": 2, "2026-12-25": 1 });
+  assert.equal(markActive(state, "2026-12-25"), state);
+});
+
+test("markActive: без поля days не падает", () => {
+  const state = { progress: {}, newTakenDate: null, newTakenCount: 0 };
+  markActive(state, "2026-12-24");
+  assert.deepEqual(state.days, { "2026-12-24": 1 });
 });
