@@ -1,0 +1,67 @@
+// Логика интервальных повторений. Чистые функции, без DOM и хранилища.
+
+export const INTERVALS = [1, 3, 7, 16, 35, 75, 150, 300];
+export const DAILY_NEW_LIMIT = 10;
+export const MAX_SHOWS_PER_SESSION = 3;
+
+export function wordKey(word) {
+  return `${word.word}|${word.pos}`;
+}
+
+export function todayISO(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function addDays(iso, days) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return todayISO(new Date(y, m - 1, d + days));
+}
+
+export function grade(entry, answer, today) {
+  if (answer === "know") {
+    const box = Math.min((entry?.box ?? 0) + 1, INTERVALS.length);
+    return { box, due: addDays(today, INTERVALS[box - 1]) };
+  }
+  return { box: 0, due: addDays(today, 1) };
+}
+
+export function isDue(entry, today) {
+  return !!entry && entry.due <= today;
+}
+
+function shuffle(items, rng) {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function buildSession(words, state, today, rng = Math.random) {
+  const progress = state.progress || {};
+  const tomorrow = addDays(today, 1);
+
+  const reviews = words
+    .filter((w) => isDue(progress[wordKey(w)], today))
+    .map((w) => ({ ...w, isNew: false }));
+
+  const newTakenToday = state.newTakenDate === today ? state.newTakenCount : 0;
+  const newQuota = Math.max(0, DAILY_NEW_LIMIT - newTakenToday);
+  const newWords = words
+    .filter((w) => !(wordKey(w) in progress))
+    .slice(0, newQuota)
+    .map((w) => ({ ...w, isNew: true }));
+
+  const dueByTomorrow = words.filter((w) => {
+    const entry = progress[wordKey(w)];
+    return entry && entry.due <= tomorrow;
+  }).length;
+  const unstarted = words.filter((w) => !(wordKey(w) in progress)).length;
+  const tomorrowCount = dueByTomorrow + Math.min(DAILY_NEW_LIMIT, unstarted);
+
+  return { queue: [...shuffle(reviews, rng), ...newWords], tomorrowCount };
+}

@@ -1,0 +1,177 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  INTERVALS,
+  DAILY_NEW_LIMIT,
+  MAX_SHOWS_PER_SESSION,
+  wordKey,
+  todayISO,
+  addDays,
+  grade,
+  isDue,
+  buildSession,
+} from "../srs.js";
+
+function makeWords(n) {
+  return Array.from({ length: n }, (_, i) => ({
+    word: `w${String(i).padStart(2, "0")}`,
+    pos: "noun",
+    level: "C1",
+    ru: `слово${i}`,
+  }));
+}
+
+const TODAY = "2026-12-24";
+const TOMORROW = "2026-12-25";
+
+test("константы соответствуют спеке", () => {
+  assert.deepEqual(INTERVALS, [1, 3, 7, 16, 35, 75, 150, 300]);
+  assert.equal(DAILY_NEW_LIMIT, 10);
+  assert.equal(MAX_SHOWS_PER_SESSION, 3);
+});
+
+test("addDays: границы года, месяца и DST", () => {
+  assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+  assert.equal(addDays("2028-02-28", 1), "2028-02-29");
+  assert.equal(addDays("2026-03-28", 1), "2026-03-29");
+  assert.equal(addDays("2026-10-24", 1), "2026-10-25");
+  assert.equal(addDays(TODAY, 300), "2027-10-20");
+});
+
+test("todayISO: локальная дата с нулями", () => {
+  assert.equal(todayISO(new Date(2026, 11, 5)), "2026-12-05");
+  assert.equal(todayISO(new Date(2026, 0, 1)), "2026-01-01");
+});
+
+test("grade: первое «Помню» у нового слова даёт box 1 и due через день", () => {
+  assert.deepEqual(grade(undefined, "know", TODAY), { box: 1, due: "2026-12-25" });
+});
+
+test("grade: «Помню» поднимает коробку и берёт следующий интервал", () => {
+  assert.deepEqual(grade({ box: 1, due: "2026-12-25" }, "know", "2026-12-25"), {
+    box: 2,
+    due: "2026-12-28",
+  });
+});
+
+test("grade: box 8 не растёт, интервал 300 дней", () => {
+  assert.deepEqual(grade({ box: 8, due: TODAY }, "know", TODAY), {
+    box: 8,
+    due: "2027-10-20",
+  });
+});
+
+test("grade: «Не помню» обнуляет коробку и переносит на завтра", () => {
+  assert.deepEqual(grade({ box: 4, due: TODAY }, "forgot", TODAY), {
+    box: 0,
+    due: "2026-12-25",
+  });
+});
+
+test("grade: новое слово с «Не помню» тоже получает box 0, due завтра", () => {
+  assert.deepEqual(grade(undefined, "forgot", TODAY), { box: 0, due: "2026-12-25" });
+});
+
+test("wordKey: один headword с разными pos — разные ключи", () => {
+  const a = { word: "abstract", pos: "noun" };
+  const b = { word: "abstract", pos: "adjective" };
+  assert.notEqual(wordKey(a), wordKey(b));
+  assert.equal(wordKey(a), "abstract|noun");
+});
+
+test("isDue: due <= today, нет записи — не due", () => {
+  assert.equal(isDue({ box: 1, due: TODAY }, TODAY), true);
+  assert.equal(isDue({ box: 1, due: "2026-12-20" }, TODAY), true);
+  assert.equal(isDue({ box: 1, due: TOMORROW }, TODAY), false);
+  assert.equal(isDue(undefined, TODAY), false);
+});
+
+test("buildSession: пустой прогресс → 10 новых в порядке списка, tomorrowCount 10", () => {
+  const words = makeWords(15);
+  const { queue, tomorrowCount } = buildSession(
+    words,
+    { progress: {}, newTakenDate: null, newTakenCount: 0 },
+    TODAY,
+    () => 0.5,
+  );
+  assert.equal(queue.length, 10);
+  assert.ok(queue.every((w) => w.isNew === true));
+  assert.deepEqual(queue.map((w) => w.word), words.slice(0, 10).map((w) => w.word));
+  assert.equal(tomorrowCount, 10);
+});
+
+test("buildSession: просроченные повторения идут раньше новых, включая давно просроченные", () => {
+  const words = makeWords(15);
+  const progress = {
+    "w00|noun": { box: 2, due: TODAY },
+    "w01|noun": { box: 2, due: "2026-12-17" },
+    "w02|noun": { box: 2, due: TOMORROW },
+  };
+  const { queue } = buildSession(words, { progress, newTakenDate: null, newTakenCount: 0 }, TODAY, () => 0.5);
+  const reviews = queue.filter((w) => !w.isNew);
+  const fresh = queue.filter((w) => w.isNew);
+  assert.deepEqual(new Set(reviews.map((w) => w.word)), new Set(["w00", "w01"]));
+  assert.equal(fresh.length, 10);
+  // все повторения стоят до первого нового слова
+  const firstNewIdx = queue.findIndex((w) => w.isNew);
+  assert.ok(queue.slice(firstNewIdx).every((w) => w.isNew));
+});
+
+test("buildSession: дневной лимит учитывает уже взятые сегодня новые", () => {
+  const words = makeWords(15);
+  const { queue } = buildSession(
+    words,
+    { progress: {}, newTakenDate: TODAY, newTakenCount: 4 },
+    TODAY,
+    () => 0.5,
+  );
+  assert.equal(queue.filter((w) => w.isNew).length, 6);
+});
+
+test("buildSession: вчерашний счётчик новых не действует сегодня", () => {
+  const words = makeWords(15);
+  const { queue } = buildSession(
+    words,
+    { progress: {}, newTakenDate: "2026-12-23", newTakenCount: 10 },
+    TODAY,
+    () => 0.5,
+  );
+  assert.equal(queue.filter((w) => w.isNew).length, 10);
+});
+
+test("buildSession: due === today уже повторение, due === tomorrow — ещё нет", () => {
+  const words = makeWords(15);
+  const progress = {
+    "w00|noun": { box: 1, due: TODAY },
+    "w01|noun": { box: 1, due: TOMORROW },
+  };
+  const { queue } = buildSession(words, { progress, newTakenDate: TODAY, newTakenCount: 10 }, TODAY, () => 0.5);
+  assert.deepEqual(queue.filter((w) => !w.isNew).map((w) => w.word), ["w00"]);
+});
+
+test("buildSession: tomorrowCount = due<=завтра + остаток новых", () => {
+  const words = makeWords(15);
+  const progress = {
+    "w00|noun": { box: 1, due: TOMORROW },
+    "w01|noun": { box: 1, due: TOMORROW },
+    "w02|noun": { box: 1, due: TOMORROW },
+    "w03|noun": { box: 0, due: "2026-12-18" }, // просрочено в прошлом — тоже войдёт
+  };
+  // 3 слова due завтра + 1 просроченное = 4 повторения; не начатых 11 → min(10, 11) = 10
+  const { tomorrowCount } = buildSession(
+    words,
+    { progress, newTakenDate: TODAY, newTakenCount: 10 },
+    TODAY,
+    () => 0.5,
+  );
+  assert.equal(tomorrowCount, 14);
+});
+
+test("buildSession: не мутирует входные слова и прогресс", () => {
+  const words = makeWords(12);
+  const snapshot = JSON.stringify(words);
+  const state = { progress: {}, newTakenDate: null, newTakenCount: 0 };
+  buildSession(words, state, TODAY, () => 0.5);
+  assert.equal(JSON.stringify(words), snapshot);
+  assert.deepEqual(state.progress, {});
+});
