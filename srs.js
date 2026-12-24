@@ -1,5 +1,7 @@
 // Логика интервальных повторений. Чистые функции, без DOM и хранилища.
 
+import { bumpNewTaken } from "./store.js";
+
 export const INTERVALS = [1, 3, 7, 16, 35, 75, 150, 300];
 export const DAILY_NEW_LIMIT = 10;
 export const MAX_SHOWS_PER_SESSION = 3;
@@ -30,6 +32,16 @@ export function grade(entry, answer, today) {
 
 export function isDue(entry, today) {
   return !!entry && entry.due <= today;
+}
+
+export function answerCard(state, item, answer, day) {
+  const key = wordKey(item);
+  state.progress[key] = grade(state.progress[key], answer, day);
+  if (item.isNew) {
+    bumpNewTaken(state, day);
+    item.isNew = false;
+  }
+  return state;
 }
 
 function shuffle(items, rng) {

@@ -1,4 +1,4 @@
-const CACHE = "en-cards-v1";
+const CACHE = "en-cards-v2";
 const PRECACHE = [
   "./",
   "index.html",
@@ -28,19 +28,26 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
-        if (res.ok && new URL(req.url).origin === self.location.origin) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      });
+// stale-while-revalidate: отвечаем из кэша сразу, а сеть в фоне обновляет кэш,
+// чтобы правки переводов и кода доходили до установленной иконки со следующего
+// открытия, а не после ручного бампа имени кэша.
+async function staleWhileRevalidate(request) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
+  const network = fetch(request, { cache: "no-cache" })
+    .then((response) => {
+      if (response && response.ok && new URL(request.url).origin === self.location.origin) {
+        cache.put(request, response.clone());
+      }
+      return response;
     })
-  );
+    .catch(() => cached);
+  return cached || network;
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  if (new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(staleWhileRevalidate(request));
 });

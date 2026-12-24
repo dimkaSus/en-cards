@@ -1,5 +1,5 @@
-import { MAX_SHOWS_PER_SESSION, wordKey, todayISO, grade, buildSession } from "./srs.js";
-import { loadState, saveState, bumpNewTaken } from "./store.js";
+import { MAX_SHOWS_PER_SESSION, wordKey, todayISO, buildSession, answerCard } from "./srs.js";
+import { loadState, saveState } from "./store.js";
 
 const POS_RU = {
   noun: "существительное",
@@ -62,7 +62,7 @@ function showDone() {
   current = null;
   $("session").hidden = true;
   $("done").hidden = false;
-  const { tomorrowCount } = buildSession(words, state, today);
+  const { tomorrowCount } = buildSession(words, state, currentDay());
   const t = $("tomorrow");
   if (tomorrowCount > 0) {
     t.textContent = `Завтра — ${tomorrowCount} ${plural(tomorrowCount, ["слово", "слова", "слов"])}.`;
@@ -82,13 +82,13 @@ function advance() {
   showCard(item);
 }
 
+function currentDay() {
+  today = todayISO();
+  return today;
+}
+
 function applyAnswer(item, answer) {
-  const key = wordKey(item);
-  state.progress[key] = grade(state.progress[key], answer, today);
-  if (item.isNew) {
-    state = bumpNewTaken(state, today);
-    item.isNew = false;
-  }
+  answerCard(state, item, answer, currentDay());
   saveState(storage, state);
 }
 

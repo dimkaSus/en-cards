@@ -10,6 +10,7 @@ import {
   grade,
   isDue,
   buildSession,
+  answerCard,
 } from "../srs.js";
 
 function makeWords(n) {
@@ -174,4 +175,33 @@ test("buildSession: не мутирует входные слова и прог�
   buildSession(words, state, TODAY, () => 0.5);
   assert.equal(JSON.stringify(words), snapshot);
   assert.deepEqual(state.progress, {});
+});
+
+test("answerCard: ответ после смены суток списывается с нового дневного лимита", () => {
+  const state = { progress: {}, newTakenDate: "2026-12-24", newTakenCount: 10 };
+  const item = { word: "w00", pos: "noun", level: "C1", ru: "слово0", isNew: true };
+  answerCard(state, item, "know", "2026-12-25");
+  assert.equal(state.newTakenDate, "2026-12-25");
+  assert.equal(state.newTakenCount, 1);
+  assert.deepEqual(state.progress["w00|noun"], { box: 1, due: "2026-12-26" });
+  assert.equal(item.isNew, false);
+});
+
+test("answerCard: «Не помню» на новом слове пишет box 0, due завтра и тратит лимит", () => {
+  const state = { progress: {}, newTakenDate: null, newTakenCount: 0 };
+  const item = { word: "w00", pos: "noun", level: "C1", ru: "слово0", isNew: true };
+  answerCard(state, item, "forgot", TODAY);
+  assert.equal(state.newTakenDate, TODAY);
+  assert.equal(state.newTakenCount, 1);
+  assert.deepEqual(state.progress["w00|noun"], { box: 0, due: TOMORROW });
+  assert.equal(item.isNew, false);
+});
+
+test("answerCard: повторный ответ на то же слово в сессии не тратит лимит второй раз", () => {
+  const state = { progress: {}, newTakenDate: null, newTakenCount: 0 };
+  const item = { word: "w00", pos: "noun", level: "C1", ru: "слово0", isNew: true };
+  answerCard(state, item, "forgot", TODAY);
+  answerCard(state, item, "know", TODAY);
+  assert.equal(state.newTakenCount, 1);
+  assert.deepEqual(state.progress["w00|noun"], { box: 1, due: "2026-12-25" });
 });
