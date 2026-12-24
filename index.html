@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Карточки</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <section id="session" class="screen">
+      <article class="card" id="card" aria-live="polite">
+        <div class="word-block">
+          <h1 id="word"></h1>
+          <p id="pos"></p>
+        </div>
+        <p id="translation" hidden></p>
+      </article>
+      <div class="actions">
+        <button id="btnForgot" class="btn btn-forgot" type="button">Не помню</button>
+        <button id="btnKnow" class="btn btn-know" type="button">Помню</button>
+        <button id="btnNext" class="btn btn-next" type="button" hidden>Дальше</button>
+      </div>
+    </section>
+
+    <section id="done" class="screen done" hidden>
+      <h1>На сегодня всё</h1>
+      <p id="tomorrow"></p>
+    </section>
+
+    <footer class="footer">
+      <button id="btnAbout" class="link-about" type="button">О приложении</button>
+    </footer>
+
+    <section id="about" hidden>
+      <h2>О приложении</h2>
+      <p>Словарь: Octanove Vocabulary Profile C1–C2 (CC BY-SA 4.0).</p>
+      <p>Прогресс хранится только на этом устройстве.</p>
+      <p><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">Текст лицензии CC BY-SA 4.0</a></p>
+      <button id="btnBack" class="btn btn-forgot" type="button">Назад</button>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
