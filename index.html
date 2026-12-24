@@ -17,11 +17,16 @@
   <main id="app">
     <section id="session" class="screen">
       <article class="card" id="card" aria-live="polite">
-        <div class="word-block">
-          <h1 id="word"></h1>
-          <p id="pos"></p>
+        <div class="card-inner" id="cardInner">
+          <div class="card-face card-front">
+            <h1 id="word"></h1>
+            <p id="pos"></p>
+          </div>
+          <div class="card-face card-back">
+            <p class="back-word" id="backWord"></p>
+            <p id="translation" hidden></p>
+          </div>
         </div>
-        <p id="translation" hidden></p>
       </article>
       <div class="actions">
         <button id="btnForgot" class="btn btn-forgot" type="button">Не помню</button>

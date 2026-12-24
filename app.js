@@ -43,16 +43,19 @@ function showCard(item) {
   $("session").hidden = false;
   $("word").textContent = item.word;
   $("pos").textContent = POS_RU[item.pos] || item.pos;
+  $("backWord").textContent = item.word;
 
   const tr = $("translation");
   tr.textContent = "";
   tr.hidden = true;
 
+  const card = $("card");
+  card.classList.remove("flipped");
+
   $("btnForgot").hidden = false;
   $("btnKnow").hidden = false;
   $("btnNext").hidden = true;
 
-  const card = $("card");
   card.classList.remove("enter");
   void card.offsetWidth;
   card.classList.add("enter");
@@ -106,6 +109,7 @@ function onForgot() {
   $("btnForgot").hidden = true;
   $("btnKnow").hidden = true;
   $("btnNext").hidden = false;
+  $("card").classList.add("flipped");
 }
 
 function onNext() {
