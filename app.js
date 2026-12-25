@@ -97,6 +97,7 @@ function showCard(item, { count = true } = {}) {
   card.classList.remove("enter");
   void card.offsetWidth;
   card.classList.add("enter");
+  renderPips();
 }
 
 function showDone() {
@@ -114,6 +115,7 @@ function showDone() {
     t.textContent = "";
     t.hidden = true;
   }
+  renderPips();
 }
 
 function advance() {
@@ -224,6 +226,28 @@ function renderWeek() {
   }
 }
 
+function renderPips() {
+  if (!state || !words.length) return;
+  const s = computeStats(words, state, currentDay());
+  const box = $("pips");
+  box.textContent = "";
+  for (let k = 0; k < s.newNorm; k++) {
+    const d = document.createElement("span");
+    d.className = "pip" + (k < s.newToday ? " is-done" : k === s.newToday ? " now" : "");
+    box.appendChild(d);
+  }
+}
+
+function openMenu() {
+  $("menuSheet").classList.add("open");
+  $("menuBackdrop").hidden = false;
+}
+
+function closeMenu() {
+  $("menuSheet").classList.remove("open");
+  $("menuBackdrop").hidden = true;
+}
+
 function renderWordsList() {
   const list = learnedWords(words, state);
   const shown = filterWords(list, $("wordsSearch").value);
@@ -301,6 +325,7 @@ function bind() {
   document.addEventListener("keydown", (e) => {
     if (e.target instanceof HTMLInputElement) return;
     if (!$("stats").hidden || !$("words").hidden || !$("about").hidden) return;
+    if (!$("menuBackdrop").hidden) return;
     if (!current) return;
     const flipped = $("card").classList.contains("flipped");
     if (flipped) {
@@ -318,8 +343,11 @@ function bind() {
       onForgot();
     }
   });
+  $("btnMore").addEventListener("click", openMenu);
+  $("menuBackdrop").addEventListener("click", closeMenu);
   $("btnStats").addEventListener("click", () => {
     if (!state) return;
+    closeMenu();
     renderStats();
     $("stats").hidden = false;
   });
@@ -328,6 +356,7 @@ function bind() {
   });
   $("btnWords").addEventListener("click", () => {
     if (!state) return;
+    closeMenu();
     $("wordsSearch").value = "";
     renderWordsList();
     $("words").hidden = false;
@@ -337,6 +366,7 @@ function bind() {
     $("words").hidden = true;
   });
   $("btnAbout").addEventListener("click", () => {
+    closeMenu();
     $("about").hidden = false;
   });
   $("btnBack").addEventListener("click", () => {

@@ -286,22 +286,110 @@ body {
   font-size: 17px;
 }
 
-.footer {
+.top {
+  position: relative;
   display: flex;
   justify-content: center;
-  padding-top: 12px;
+  padding: 8px 0 6px;
 }
 
-.link-about {
-  padding: 8px 12px;
+.pips {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(245, 238, 220, 0.22);
+}
+
+.pip.is-done { background: var(--cream-text); }
+
+.pip.now {
+  background: var(--terra);
+  box-shadow: 0 0 0 2px rgba(198, 84, 45, 0.35);
+}
+
+.more {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(245, 238, 220, 0.12);
+  color: var(--cream-text);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--cream-text);
+  outline-offset: 2px;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: rgba(10, 14, 11, 0.5);
+}
+
+.backdrop[hidden] { display: none; }
+
+.sheet-menu {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 24px 24px 0 0;
+  padding: 22px 22px max(26px, env(safe-area-inset-bottom));
+  transform: translateY(102%);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet-menu.open { transform: translateY(0); }
+
+.sheet-menu h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.sheet-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-menu li + li { border-top: 1px solid var(--line); }
+
+.sheet-menu li button {
+  width: 100%;
+  padding: 15px 0;
   border: 0;
   background: none;
-  color: var(--cream-muted);
-  font: inherit;
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-family: var(--serif);
+  font-size: 22px;
+  color: var(--ink);
+  text-align: left;
   cursor: pointer;
+}
+
+.sheet-menu li button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 #about,

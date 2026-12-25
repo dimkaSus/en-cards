@@ -10,11 +10,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Карточки">
-  <meta name="theme-color" content="#1F5C3D">
+  <meta name="theme-color" content="#243329">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main id="app">
+    <header class="top">
+      <div class="pips" id="pips" aria-hidden="true"></div>
+      <button class="more" id="btnMore" type="button" aria-label="Меню">···</button>
+    </header>
     <button id="btnUndo" class="undo-toast" type="button" hidden>Отменить</button>
     <section id="session" class="screen">
       <main class="deck">
@@ -53,12 +57,6 @@
       <p id="tomorrow"></p>
     </section>
 
-    <footer class="footer">
-      <button id="btnWords" class="link-about" type="button">Слова</button>
-      <button id="btnStats" class="link-about" type="button">Статистика</button>
-      <button id="btnAbout" class="link-about" type="button">О приложении</button>
-    </footer>
-
     <section id="stats" hidden>
       <h2>Статистика</h2>
       <dl class="stat-list">
@@ -93,6 +91,16 @@
       <button id="btnBack" class="btn btn-forgot" type="button">Назад</button>
     </section>
   </main>
+
+  <div class="backdrop" id="menuBackdrop" hidden></div>
+  <nav class="sheet-menu" id="menuSheet" aria-label="Меню">
+    <h2>Меню</h2>
+    <ul>
+      <li><button id="btnWords" type="button">Слова</button></li>
+      <li><button id="btnStats" type="button">Статистика</button></li>
+      <li><button id="btnAbout" type="button">О приложении</button></li>
+    </ul>
+  </nav>
 
   <script type="module" src="app.js"></script>
 </body>
