@@ -200,6 +200,25 @@ body {
   color: var(--ink);
 }
 
+.btn-ink {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  min-width: 140px;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--ink);
+  border: 1.5px solid var(--ink);
+  color: var(--paper);
+}
+
+.btn-ink:active { transform: translateY(2px); }
+
+.btn-ink:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .link-solid,
 .link-speak {
   align-self: center;
@@ -228,7 +247,7 @@ body {
 
 .undo-toast {
   position: fixed;
-  top: max(10px, env(safe-area-inset-top));
+  top: calc(max(16px, env(safe-area-inset-top)) + 46px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;

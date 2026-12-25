@@ -1,4 +1,4 @@
-const CACHE = "en-cards-v6";
+const CACHE = "en-cards-v7";
 const PRECACHE = [
   "./",
   "index.html",
