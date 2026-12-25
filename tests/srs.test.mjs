@@ -13,9 +13,10 @@ import {
   answerCard,
   streakDays,
   computeStats,
-  learnedWords,
+  allWords,
   filterWords,
   last7Days,
+  buildExtraSession,
 } from "../srs.js";
 
 function makeWords(n) {
@@ -279,26 +280,44 @@ test("answerCard: «Знаю твёрдо» по новому слову тра�
   assert.deepEqual(state.progress["w00|noun"], { box: 8, due: "2027-10-20" });
 });
 
-test("learnedWords: только изученные, по алфавиту, с переводом", () => {
+test("allWords: все слова словаря по алфавиту, с переводом", () => {
   const words = [
     { word: "cloak", pos: "noun", level: "C1", ru: "плащ" },
     { word: "abhor", pos: "verb", level: "C2", ru: "ненавидеть" },
     { word: "zest", pos: "noun", level: "C2", ru: "азарт" },
   ];
-  const state = {
-    progress: {
-      "cloak|noun": { box: 1, due: TOMORROW },
-      "abhor|verb": { box: 8, due: "2027-10-20" },
-    },
-  };
-  assert.deepEqual(learnedWords(words, state), [
+  assert.deepEqual(allWords(words), [
     { word: "abhor", pos: "verb", ru: "ненавидеть" },
     { word: "cloak", pos: "noun", ru: "плащ" },
+    { word: "zest", pos: "noun", ru: "азарт" },
   ]);
 });
 
-test("learnedWords: пустой прогресс → пустой список", () => {
-  assert.deepEqual(learnedWords(makeWords(3), { progress: {} }), []);
+test("allWords: пустой словарь → пустой список", () => {
+  assert.deepEqual(allWords([]), []);
+});
+
+test("buildExtraSession: даёт до 15 новых слов сверх лимита", () => {
+  const words = makeWords(30);
+  const { queue } = buildExtraSession(words, { progress: {}, newTakenDate: TODAY, newTakenCount: 15 });
+  assert.equal(queue.length, 15);
+  assert.ok(queue.every((w) => w.isNew === true));
+  assert.deepEqual(queue.map((w) => w.word), words.slice(0, 15).map((w) => w.word));
+});
+
+test("buildExtraSession: пропускает изученные и режет по count", () => {
+  const words = makeWords(30);
+  const progress = {};
+  for (let i = 0; i < 10; i++) progress[`w${String(i).padStart(2, "0")}|noun`] = { box: 1, due: TOMORROW };
+  const { queue } = buildExtraSession(words, { progress }, 5);
+  assert.deepEqual(queue.map((w) => w.word), words.slice(10, 15).map((w) => w.word));
+});
+
+test("buildExtraSession: все слова изучены → пустая очередь", () => {
+  const words = makeWords(3);
+  const progress = {};
+  for (const w of words) progress[w.word + "|noun"] = { box: 1, due: TOMORROW };
+  assert.deepEqual(buildExtraSession(words, { progress }).queue, []);
 });
 
 test("filterWords: подстрока в слове и переводе, без регистра; пустой запрос — весь список", () => {

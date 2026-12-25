@@ -92,10 +92,8 @@ export function computeStats(words, state, today) {
   };
 }
 
-export function learnedWords(words, state) {
-  const progress = state.progress || {};
+export function allWords(words) {
   return words
-    .filter((w) => wordKey(w) in progress)
     .map((w) => ({ word: w.word, pos: w.pos, ru: w.ru }))
     .sort((a, b) => a.word.localeCompare(b.word, "en") || a.pos.localeCompare(b.pos, "en"));
 }
@@ -148,4 +146,14 @@ export function buildSession(words, state, today, rng = Math.random) {
   const tomorrowCount = dueByTomorrow + Math.min(DAILY_NEW_LIMIT, unstarted);
 
   return { queue: [...shuffle(reviews, rng), ...newWords], tomorrowCount };
+}
+
+// Дополнительная порция новых слов сверх дневной нормы — по кнопке «Ещё новых слов».
+export function buildExtraSession(words, state, count = DAILY_NEW_LIMIT) {
+  const progress = state.progress || {};
+  const newWords = words
+    .filter((w) => !(wordKey(w) in progress))
+    .slice(0, count)
+    .map((w) => ({ ...w, isNew: true }));
+  return { queue: newWords };
 }

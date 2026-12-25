@@ -5,9 +5,10 @@ import {
   buildSession,
   answerCard,
   computeStats,
-  learnedWords,
+  allWords,
   filterWords,
   last7Days,
+  buildExtraSession,
 } from "./srs.js";
 import { loadState, saveState, markActive } from "./store.js";
 
@@ -110,7 +111,10 @@ function showDone() {
   $("session").hidden = true;
   $("done").hidden = false;
   const stats = computeStats(words, state, currentDay());
-  $("todayResult").textContent = `Сегодня — ${stats.newToday} из ${stats.newNorm} новых.`;
+  $("todayResult").textContent =
+    stats.newToday > stats.newNorm
+      ? `Сегодня — ${stats.newToday} новых, норма ${stats.newNorm} перекрыта.`
+      : `Сегодня — ${stats.newToday} из ${stats.newNorm} новых.`;
   const { tomorrowCount } = buildSession(words, state, currentDay());
   const t = $("tomorrow");
   if (tomorrowCount > 0) {
@@ -120,6 +124,7 @@ function showDone() {
     t.textContent = "";
     t.hidden = true;
   }
+  $("btnMoreNew").hidden = stats.total - stats.learned <= 0;
   renderPips();
 }
 
@@ -214,7 +219,9 @@ function speak(word) {
 function renderStats() {
   const s = computeStats(words, state, currentDay());
   $("statToday").textContent =
-    `${s.newToday} из ${s.newNorm}` + (s.newToday >= s.newNorm ? " · норма выполнена" : "");
+    s.newToday > s.newNorm
+      ? `${s.newNorm} из ${s.newNorm} · норма выполнена (+${s.newToday - s.newNorm} сверх)`
+      : `${s.newToday} из ${s.newNorm}` + (s.newToday >= s.newNorm ? " · норма выполнена" : "");
   $("statStreak").textContent =
     s.streak === 0 ? "пока нет" : `${s.streak} ${plural(s.streak, ["день", "дня", "дней"])} подряд`;
   $("statLearned").textContent = `${s.learned} из ${s.total}`;
@@ -285,11 +292,11 @@ function closeMenu(returnFocus = true) {
 }
 
 function renderWordsList() {
-  const list = learnedWords(words, state);
+  const list = allWords(words);
   const shown = filterWords(list, $("wordsSearch").value);
   const note = $("wordsNote");
   if (list.length === 0) {
-    note.textContent = "Пока пусто — слова появятся после первого занятия.";
+    note.textContent = "Список пуст.";
     note.hidden = false;
   } else if (shown.length === 0) {
     note.textContent = "Ничего не найдено.";
@@ -369,12 +376,21 @@ function onNext() {
   advance();
 }
 
+function onMoreNew() {
+  if (!state || !words.length) return;
+  const { queue: extra } = buildExtraSession(words, state);
+  if (!extra.length) return;
+  queue = extra;
+  advance();
+}
+
 function bind() {
   $("btnKnow").addEventListener("click", onKnow);
   $("btnForgot").addEventListener("click", onForgot);
   $("btnNext").addEventListener("click", onNext);
   $("btnSolid").addEventListener("click", onSolid);
   $("btnUndo").addEventListener("click", onUndo);
+  $("btnMoreNew").addEventListener("click", onMoreNew);
   document.querySelectorAll(".link-speak").forEach((b) => {
     b.addEventListener("click", () => {
       if (current) speak(current.word);
