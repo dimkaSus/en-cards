@@ -3,10 +3,10 @@
   --paper-2: #EDE4CF;
   --paper-3: #E0D5BA;
   --ink: #241F16;
-  --muted: #8B8069;
+  --muted: #7A6F5A;
   --cream-text: #F5EEDC;
   --cream-muted: rgba(245, 238, 220, 0.62);
-  --terra: #C6542D;
+  --terra: #BC4D28;
   --line: rgba(36, 31, 22, 0.14);
   --line-cream: rgba(245, 238, 220, 0.16);
   --serif: Georgia, "Iowan Old Style", "Times New Roman", "DejaVu Serif", serif;
@@ -239,9 +239,13 @@ body {
 .link-solid[hidden],
 .link-speak[hidden] { display: none; }
 
-.link-solid:focus-visible,
-.link-speak:focus-visible {
+.link-solid:focus-visible {
   outline: 2px solid var(--cream-text);
+  outline-offset: 2px;
+}
+
+.link-speak:focus-visible {
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -265,7 +269,7 @@ body {
 .undo-toast[hidden] { display: none; }
 
 .undo-toast:focus-visible {
-  outline: 2px solid var(--cream-text);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -337,7 +341,7 @@ body {
 
 .pip.now {
   background: var(--terra);
-  box-shadow: 0 0 0 2px rgba(198, 84, 45, 0.35);
+  box-shadow: 0 0 0 2px rgba(188, 77, 40, 0.35);
 }
 
 .more {
@@ -379,11 +383,16 @@ body {
   color: var(--ink);
   border-radius: 24px 24px 0 0;
   padding: 22px 22px max(26px, env(safe-area-inset-bottom));
+  visibility: hidden;
   transform: translateY(102%);
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.28s;
 }
 
-.sheet-menu.open { transform: translateY(0); }
+.sheet-menu.open {
+  visibility: visible;
+  transform: translateY(0);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
+}
 
 .sheet-menu h2 {
   margin: 0 0 10px;

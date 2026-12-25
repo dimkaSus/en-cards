@@ -17,11 +17,11 @@
   <main id="app">
     <header class="top">
       <div class="pips" id="pips" aria-hidden="true"></div>
-      <button class="more" id="btnMore" type="button" aria-label="Меню">···</button>
+      <button class="more" id="btnMore" type="button" aria-label="Меню" aria-controls="menuSheet" aria-expanded="false">···</button>
     </header>
     <button id="btnUndo" class="undo-toast" type="button" hidden>Отменить</button>
     <section id="session" class="screen">
-      <main class="deck">
+      <div class="deck">
         <div class="under u2"></div>
         <div class="under u1"></div>
         <article class="card" id="card" aria-live="polite">
@@ -38,7 +38,7 @@
           </div>
         </div>
       </article>
-      </main>
+      </div>
       <div class="actions">
         <button id="btnForgot" class="btn btn-forgot" type="button">Не помню</button>
         <button id="btnKnow" class="btn btn-know" type="button">Помню</button>
@@ -93,7 +93,7 @@
   </main>
 
   <div class="backdrop" id="menuBackdrop" hidden></div>
-  <nav class="sheet-menu" id="menuSheet" aria-label="Меню">
+  <nav class="sheet-menu" id="menuSheet" aria-label="Меню" inert>
     <h2>Меню</h2>
     <ul>
       <li><button id="btnWords" type="button">Слова</button></li>

@@ -65,7 +65,7 @@ function fitWordSize(el, max = 56) {
   let fs = max;
   el.style.fontSize = `${fs}px`;
   let guard = 0;
-  while (el.offsetHeight > fs * 1.35 && fs > 16 && guard < 18) {
+  while (el.offsetHeight > fs * 1.35 && fs > 12 && guard < 24) {
     fs *= 0.9;
     el.style.fontSize = `${fs}px`;
     guard += 1;
@@ -247,13 +247,23 @@ function renderPips() {
 }
 
 function openMenu() {
-  $("menuSheet").classList.add("open");
+  const sheet = $("menuSheet");
+  sheet.inert = false;
+  sheet.classList.add("open");
   $("menuBackdrop").hidden = false;
+  $("btnMore").setAttribute("aria-expanded", "true");
+  const first = sheet.querySelector("button");
+  if (first) first.focus();
 }
 
-function closeMenu() {
-  $("menuSheet").classList.remove("open");
+function closeMenu(returnFocus = true) {
+  const sheet = $("menuSheet");
+  const hadFocus = sheet.contains(document.activeElement);
+  sheet.classList.remove("open");
+  sheet.inert = true;
   $("menuBackdrop").hidden = true;
+  $("btnMore").setAttribute("aria-expanded", "false");
+  if (returnFocus && hadFocus) $("btnMore").focus();
 }
 
 function renderWordsList() {
@@ -309,19 +319,19 @@ function flyOut() {
 }
 
 function onKnow() {
-  if (!current || locked() || animating) return;
+  if (!current || animating || locked()) return;
   applyAnswer(current, "know");
   flyOut();
 }
 
 function onSolid() {
-  if (!current || locked() || animating) return;
+  if (!current || animating || locked()) return;
   applyAnswer(current, "solid");
   flyOut();
 }
 
 function onForgot() {
-  if (!current || locked() || animating) return;
+  if (!current || animating || locked()) return;
   applyAnswer(current, "forgot");
   $("translation").textContent = current.ru;
   $("translation").hidden = false;
@@ -353,9 +363,12 @@ function bind() {
     });
   });
   document.addEventListener("keydown", (e) => {
+    if (!$("menuBackdrop").hidden) {
+      if (e.key === "Escape") closeMenu();
+      return;
+    }
     if (e.target instanceof HTMLInputElement) return;
     if (!$("stats").hidden || !$("words").hidden || !$("about").hidden) return;
-    if (!$("menuBackdrop").hidden) return;
     if (!current) return;
     const flipped = $("card").classList.contains("flipped");
     if (flipped) {
@@ -377,27 +390,30 @@ function bind() {
   $("menuBackdrop").addEventListener("click", closeMenu);
   $("btnStats").addEventListener("click", () => {
     if (!state) return;
-    closeMenu();
+    closeMenu(false);
     renderStats();
     $("stats").hidden = false;
+    $("btnBackStats").focus();
   });
   $("btnBackStats").addEventListener("click", () => {
     $("stats").hidden = true;
   });
   $("btnWords").addEventListener("click", () => {
     if (!state) return;
-    closeMenu();
+    closeMenu(false);
     $("wordsSearch").value = "";
     renderWordsList();
     $("words").hidden = false;
+    $("btnBackWords").focus();
   });
   $("wordsSearch").addEventListener("input", renderWordsList);
   $("btnBackWords").addEventListener("click", () => {
     $("words").hidden = true;
   });
   $("btnAbout").addEventListener("click", () => {
-    closeMenu();
+    closeMenu(false);
     $("about").hidden = false;
+    $("btnBack").focus();
   });
   $("btnBack").addEventListener("click", () => {
     $("about").hidden = true;
