@@ -17,7 +17,10 @@
   <main id="app">
     <button id="btnUndo" class="undo-toast" type="button" hidden>Отменить</button>
     <section id="session" class="screen">
-      <article class="card" id="card" aria-live="polite">
+      <main class="deck">
+        <div class="under u2"></div>
+        <div class="under u1"></div>
+        <article class="card" id="card" aria-live="polite">
         <div class="card-inner" id="cardInner">
           <div class="card-face card-front">
             <h1 id="word"></h1>
@@ -31,6 +34,7 @@
           </div>
         </div>
       </article>
+      </main>
       <div class="actions">
         <button id="btnForgot" class="btn btn-forgot" type="button">Не помню</button>
         <button id="btnKnow" class="btn btn-know" type="button">Помню</button>

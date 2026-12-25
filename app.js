@@ -58,9 +58,9 @@ function plural(n, forms) {
 }
 
 // Длинное слово не должно рваться посреди строки: подбираем кегль под ширину карточки.
-function fitWordSize(el) {
-  el.style.fontSize = "";
-  let fs = parseFloat(getComputedStyle(el).fontSize);
+function fitWordSize(el, max = 56) {
+  let fs = max;
+  el.style.fontSize = `${fs}px`;
   let guard = 0;
   while (el.offsetHeight > fs * 1.35 && fs > 16 && guard < 18) {
     fs *= 0.9;
@@ -78,7 +78,7 @@ function showCard(item, { count = true } = {}) {
   $("session").hidden = false;
   const w = $("word");
   w.textContent = item.word;
-  fitWordSize(w);
+  fitWordSize(w, 56);
   $("pos").textContent = POS_RU[item.pos] || item.pos;
   $("backWord").textContent = item.word;
 
