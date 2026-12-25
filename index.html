@@ -33,6 +33,11 @@
         <button id="btnKnow" class="btn btn-know" type="button">Помню</button>
         <button id="btnNext" class="btn btn-next" type="button" hidden>Дальше</button>
       </div>
+      <button id="btnSolid" class="link-solid" type="button">Знаю твёрдо</button>
+    </section>
+
+    <section id="error" class="screen error" hidden>
+      <p>Не удалось загрузить слова. Проверь соединение и обнови страницу.</p>
     </section>
 
     <section id="done" class="screen done" hidden>
@@ -42,6 +47,7 @@
     </section>
 
     <footer class="footer">
+      <button id="btnWords" class="link-about" type="button">Слова</button>
       <button id="btnStats" class="link-about" type="button">Статистика</button>
       <button id="btnAbout" class="link-about" type="button">О приложении</button>
     </footer>
@@ -55,11 +61,20 @@
         <div class="stat-row"><dt>Закреплено</dt><dd id="statStrong"></dd></div>
         <div class="stat-row"><dt>К повторению завтра</dt><dd id="statTomorrow"></dd></div>
       </dl>
+      <div class="week-strip" id="statWeek" aria-label="Последние 7 дней"></div>
       <div class="box-chart">
         <div class="box-bar" id="statBoxes" aria-hidden="true"></div>
         <p class="box-legend">Слова в работе по интервалам — от 1 до 300 дней.</p>
       </div>
       <button id="btnBackStats" class="btn btn-forgot" type="button">Назад</button>
+    </section>
+
+    <section id="words" hidden>
+      <h2>Слова</h2>
+      <input id="wordsSearch" type="search" placeholder="Поиск по слову или переводу" autocomplete="off" spellcheck="false">
+      <p id="wordsNote" class="words-note" hidden></p>
+      <ul id="wordsList" class="words-list"></ul>
+      <button id="btnBackWords" class="btn btn-forgot" type="button">Назад</button>
     </section>
 
     <section id="about" hidden>

@@ -13,6 +13,9 @@ import {
   answerCard,
   streakDays,
   computeStats,
+  learnedWords,
+  filterWords,
+  last7Days,
 } from "../srs.js";
 
 function makeWords(n) {
@@ -261,4 +264,60 @@ test("computeStats: новый день — счётчик новых обнул
   assert.equal(s.newToday, 0);
   assert.equal(s.newRemaining, 15);
   assert.equal(s.streak, 1);
+});
+
+test("grade: «Знаю твёрдо» сразу ставит 8-ю коробку и due через 300 дней", () => {
+  assert.deepEqual(grade(undefined, "solid", TODAY), { box: 8, due: "2027-10-20" });
+  assert.deepEqual(grade({ box: 3, due: "2027-01-02" }, "solid", TODAY), { box: 8, due: "2027-10-20" });
+});
+
+test("answerCard: «Знаю твёрдо» по новому слову тратит дневной лимит один раз", () => {
+  const state = { progress: {}, newTakenDate: null, newTakenCount: 0 };
+  const item = { word: "w00", pos: "noun", level: "C1", ru: "слово0", isNew: true };
+  answerCard(state, item, "solid", TODAY);
+  assert.equal(state.newTakenCount, 1);
+  assert.deepEqual(state.progress["w00|noun"], { box: 8, due: "2027-10-20" });
+});
+
+test("learnedWords: только изученные, по алфавиту, с переводом", () => {
+  const words = [
+    { word: "cloak", pos: "noun", level: "C1", ru: "плащ" },
+    { word: "abhor", pos: "verb", level: "C2", ru: "ненавидеть" },
+    { word: "zest", pos: "noun", level: "C2", ru: "азарт" },
+  ];
+  const state = {
+    progress: {
+      "cloak|noun": { box: 1, due: TOMORROW },
+      "abhor|verb": { box: 8, due: "2027-10-20" },
+    },
+  };
+  assert.deepEqual(learnedWords(words, state), [
+    { word: "abhor", pos: "verb", ru: "ненавидеть" },
+    { word: "cloak", pos: "noun", ru: "плащ" },
+  ]);
+});
+
+test("learnedWords: пустой прогресс → пустой список", () => {
+  assert.deepEqual(learnedWords(makeWords(3), { progress: {} }), []);
+});
+
+test("filterWords: подстрока в слове и переводе, без регистра; пустой запрос — весь список", () => {
+  const list = [
+    { word: "cloak", pos: "noun", ru: "плащ" },
+    { word: "abhor", pos: "verb", ru: "ненавидеть" },
+  ];
+  assert.deepEqual(filterWords(list, "CLO"), [list[0]]);
+  assert.deepEqual(filterWords(list, "ненав"), [list[1]]);
+  assert.deepEqual(filterWords(list, "  "), list);
+  assert.deepEqual(filterWords(list, "xyz"), []);
+});
+
+test("last7Days: семь дней от today-6 до сегодня со счётчиками", () => {
+  const state = { days: { "2026-12-24": 5, "2026-12-22": 2 } };
+  const days = last7Days(state, TODAY);
+  assert.equal(days.length, 7);
+  assert.equal(days[0].date, "2026-12-18");
+  assert.equal(days[6].date, "2026-12-24");
+  assert.deepEqual(days.map((d) => d.count), [0, 0, 0, 0, 2, 0, 5]);
+  assert.deepEqual(last7Days({}, TODAY).map((d) => d.count), [0, 0, 0, 0, 0, 0, 0]);
 });

@@ -1,4 +1,14 @@
-import { MAX_SHOWS_PER_SESSION, wordKey, todayISO, buildSession, answerCard, computeStats } from "./srs.js";
+import {
+  MAX_SHOWS_PER_SESSION,
+  wordKey,
+  todayISO,
+  buildSession,
+  answerCard,
+  computeStats,
+  learnedWords,
+  filterWords,
+  last7Days,
+} from "./srs.js";
 import { loadState, saveState, markActive } from "./store.js";
 
 const POS_RU = {
@@ -24,7 +34,17 @@ let state;
 let today;
 let queue = [];
 let current = null;
+let lastAnswerAt = 0;
 const shows = new Map();
+const WEEKDAYS_RU = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
+
+// Двойной тап по «Помню» не должен оценивать следующую, ещё не показанную карточку.
+function locked() {
+  const now = Date.now();
+  if (now - lastAnswerAt < 200) return true;
+  lastAnswerAt = now;
+  return false;
+}
 
 function plural(n, forms) {
   const n10 = n % 10;
@@ -34,6 +54,18 @@ function plural(n, forms) {
   return forms[2];
 }
 
+// Длинное слово не должно рваться посреди строки: подбираем кегль под ширину карточки.
+function fitWordSize(el) {
+  el.style.fontSize = "";
+  let fs = parseFloat(getComputedStyle(el).fontSize);
+  let guard = 0;
+  while (el.offsetHeight > fs * 1.35 && fs > 16 && guard < 18) {
+    fs *= 0.9;
+    el.style.fontSize = `${fs}px`;
+    guard += 1;
+  }
+}
+
 function showCard(item) {
   current = item;
   const key = wordKey(item);
@@ -41,7 +73,9 @@ function showCard(item) {
 
   $("done").hidden = true;
   $("session").hidden = false;
-  $("word").textContent = item.word;
+  const w = $("word");
+  w.textContent = item.word;
+  fitWordSize(w);
   $("pos").textContent = POS_RU[item.pos] || item.pos;
   $("backWord").textContent = item.word;
 
@@ -55,6 +89,7 @@ function showCard(item) {
   $("btnForgot").hidden = false;
   $("btnKnow").hidden = false;
   $("btnNext").hidden = true;
+  $("btnSolid").hidden = false;
 
   card.classList.remove("enter");
   void card.offsetWidth;
@@ -108,6 +143,7 @@ function renderStats() {
   $("statLearned").textContent = `${s.learned} из ${s.total}`;
   $("statStrong").textContent = String(s.strong);
   $("statTomorrow").textContent = String(s.dueTomorrow);
+  renderWeek();
 
   const bar = $("statBoxes");
   bar.textContent = "";
@@ -120,19 +156,74 @@ function renderStats() {
   });
 }
 
+function renderWeek() {
+  const strip = $("statWeek");
+  strip.textContent = "";
+  for (const { date, count } of last7Days(state, currentDay())) {
+    const cell = document.createElement("div");
+    cell.className = "week-day" + (count > 0 ? " on" : "") + (date === today ? " today" : "");
+    const dot = document.createElement("span");
+    dot.className = "week-dot";
+    const label = document.createElement("span");
+    label.className = "week-label";
+    const [y, m, d] = date.split("-").map(Number);
+    label.textContent = WEEKDAYS_RU[new Date(y, m - 1, d).getDay()];
+    cell.title = `${date}: ${count}`;
+    cell.append(dot, label);
+    strip.appendChild(cell);
+  }
+}
+
+function renderWordsList() {
+  const list = learnedWords(words, state);
+  const shown = filterWords(list, $("wordsSearch").value);
+  const note = $("wordsNote");
+  if (list.length === 0) {
+    note.textContent = "Пока пусто — слова появятся после первого занятия.";
+    note.hidden = false;
+  } else if (shown.length === 0) {
+    note.textContent = "Ничего не найдено.";
+    note.hidden = false;
+  } else {
+    note.hidden = true;
+  }
+  const ul = $("wordsList");
+  ul.textContent = "";
+  const frag = document.createDocumentFragment();
+  for (const w of shown) {
+    const li = document.createElement("li");
+    const en = document.createElement("span");
+    en.className = "w-en";
+    en.textContent = w.word;
+    const ru = document.createElement("span");
+    ru.className = "w-ru";
+    ru.textContent = w.ru;
+    li.append(en, ru);
+    frag.appendChild(li);
+  }
+  ul.appendChild(frag);
+}
+
 function onKnow() {
-  if (!current) return;
+  if (!current || locked()) return;
   applyAnswer(current, "know");
   advance();
 }
 
+function onSolid() {
+  if (!current || locked()) return;
+  applyAnswer(current, "solid");
+  advance();
+}
+
 function onForgot() {
-  if (!current) return;
+  if (!current || locked()) return;
   applyAnswer(current, "forgot");
   $("translation").textContent = current.ru;
   $("translation").hidden = false;
   $("btnForgot").hidden = true;
   $("btnKnow").hidden = true;
+  $("btnSolid").hidden = true;
   $("btnNext").hidden = false;
   $("card").classList.add("flipped");
 }
@@ -150,12 +241,24 @@ function bind() {
   $("btnKnow").addEventListener("click", onKnow);
   $("btnForgot").addEventListener("click", onForgot);
   $("btnNext").addEventListener("click", onNext);
+  $("btnSolid").addEventListener("click", onSolid);
   $("btnStats").addEventListener("click", () => {
+    if (!state) return;
     renderStats();
     $("stats").hidden = false;
   });
   $("btnBackStats").addEventListener("click", () => {
     $("stats").hidden = true;
+  });
+  $("btnWords").addEventListener("click", () => {
+    if (!state) return;
+    $("wordsSearch").value = "";
+    renderWordsList();
+    $("words").hidden = false;
+  });
+  $("wordsSearch").addEventListener("input", renderWordsList);
+  $("btnBackWords").addEventListener("click", () => {
+    $("words").hidden = true;
   });
   $("btnAbout").addEventListener("click", () => {
     $("about").hidden = false;
@@ -166,22 +269,25 @@ function bind() {
 }
 
 async function init() {
-  const res = await fetch("data/words.json");
-  const data = await res.json();
-  words = data.words;
-  state = loadState(storage);
-  today = todayISO();
-  queue = buildSession(words, state, today).queue;
   bind();
-  advance();
+  try {
+    const res = await fetch("data/words.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    words = data.words;
+    state = loadState(storage);
+    today = todayISO();
+    queue = buildSession(words, state, today).queue;
+    advance();
+  } catch {
+    $("session").hidden = true;
+    $("error").hidden = false;
+  }
 }
 
 init();
 
 if ("serviceWorker" in navigator) {
-  try {
-    navigator.serviceWorker.register("./sw.js");
-  } catch {
-    // без service worker приложение работает, просто без офлайна
-  }
+  // Ошибку регистрации глотаем: без service worker приложение работает, просто без офлайна.
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
 }

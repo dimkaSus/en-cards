@@ -23,6 +23,10 @@ export function addDays(iso, days) {
 }
 
 export function grade(entry, answer, today) {
+  if (answer === "solid") {
+    const box = INTERVALS.length;
+    return { box, due: addDays(today, INTERVALS[box - 1]) };
+  }
   if (answer === "know") {
     const box = Math.min((entry?.box ?? 0) + 1, INTERVALS.length);
     return { box, due: addDays(today, INTERVALS[box - 1]) };
@@ -86,6 +90,30 @@ export function computeStats(words, state, today) {
     boxes,
     streak: streakDays(state, today),
   };
+}
+
+export function learnedWords(words, state) {
+  const progress = state.progress || {};
+  return words
+    .filter((w) => wordKey(w) in progress)
+    .map((w) => ({ word: w.word, pos: w.pos, ru: w.ru }))
+    .sort((a, b) => a.word.localeCompare(b.word, "en") || a.pos.localeCompare(b.pos, "en"));
+}
+
+export function filterWords(list, query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter((w) => w.word.toLowerCase().includes(q) || w.ru.toLowerCase().includes(q));
+}
+
+export function last7Days(state, today) {
+  const days = state.days || {};
+  const out = [];
+  for (let i = 6; i >= 0; i--) {
+    const date = addDays(today, -i);
+    out.push({ date, count: days[date] || 0 });
+  }
+  return out;
 }
 
 function shuffle(items, rng) {
