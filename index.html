@@ -15,15 +15,18 @@
 </head>
 <body>
   <main id="app">
+    <button id="btnUndo" class="undo-toast" type="button" hidden>Отменить</button>
     <section id="session" class="screen">
       <article class="card" id="card" aria-live="polite">
         <div class="card-inner" id="cardInner">
           <div class="card-face card-front">
             <h1 id="word"></h1>
             <p id="pos"></p>
+            <button class="link-speak" type="button">Произнести</button>
           </div>
           <div class="card-face card-back">
             <p class="back-word" id="backWord"></p>
+            <button class="link-speak" type="button">Произнести</button>
             <p id="translation" hidden></p>
           </div>
         </div>

@@ -35,7 +35,10 @@ let today;
 let queue = [];
 let current = null;
 let lastAnswerAt = 0;
-const shows = new Map();
+let shows = new Map();
+let undoSnapshot = null;
+let undoTimeout = 0;
+const UNDO_WINDOW_MS = 5000;
 const WEEKDAYS_RU = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
 
 // Двойной тап по «Помню» не должен оценивать следующую, ещё не показанную карточку.
@@ -66,10 +69,10 @@ function fitWordSize(el) {
   }
 }
 
-function showCard(item) {
+function showCard(item, { count = true } = {}) {
   current = item;
   const key = wordKey(item);
-  shows.set(key, (shows.get(key) || 0) + 1);
+  if (count) shows.set(key, (shows.get(key) || 0) + 1);
 
   $("done").hidden = true;
   $("session").hidden = false;
@@ -129,9 +132,56 @@ function currentDay() {
 
 function applyAnswer(item, answer) {
   const day = currentDay();
+  offerUndo();
   answerCard(state, item, answer, day);
   markActive(state, day);
   saveState(storage, state);
+}
+
+function offerUndo() {
+  undoSnapshot = {
+    state: JSON.parse(JSON.stringify(state)),
+    queue: queue.slice(),
+    item: { ...current },
+    shows: new Map(shows),
+  };
+  $("btnUndo").hidden = false;
+  clearTimeout(undoTimeout);
+  undoTimeout = setTimeout(() => {
+    undoSnapshot = null;
+    $("btnUndo").hidden = true;
+  }, UNDO_WINDOW_MS);
+}
+
+function onUndo() {
+  if (!undoSnapshot) return;
+  const snap = undoSnapshot;
+  undoSnapshot = null;
+  clearTimeout(undoTimeout);
+  $("btnUndo").hidden = true;
+  state = snap.state;
+  queue = snap.queue;
+  shows = snap.shows;
+  saveState(storage, state);
+  showCard(snap.item, { count: false });
+}
+
+function speak(word) {
+  if (!("speechSynthesis" in window)) return;
+  const synth = window.speechSynthesis;
+  try {
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(word);
+    const voices = synth.getVoices ? synth.getVoices() : [];
+    const hasGB = voices.some((v) => v.lang === "en-GB");
+    const en = voices.find((v) => v.lang && String(v.lang).toLowerCase().startsWith("en"));
+    // Голос не назначаем напрямую: в некоторых браузерах это бросает TypeError, а lang достаточно для выбора голоса.
+    utter.lang = hasGB ? "en-GB" : en ? en.lang : "en-GB";
+    utter.rate = 0.95;
+    synth.speak(utter);
+  } catch {
+    // озвучка недоступна — молча пропускаем
+  }
 }
 
 function renderStats() {
@@ -242,6 +292,32 @@ function bind() {
   $("btnForgot").addEventListener("click", onForgot);
   $("btnNext").addEventListener("click", onNext);
   $("btnSolid").addEventListener("click", onSolid);
+  $("btnUndo").addEventListener("click", onUndo);
+  document.querySelectorAll(".link-speak").forEach((b) => {
+    b.addEventListener("click", () => {
+      if (current) speak(current.word);
+    });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.target instanceof HTMLInputElement) return;
+    if (!$("stats").hidden || !$("words").hidden || !$("about").hidden) return;
+    if (!current) return;
+    const flipped = $("card").classList.contains("flipped");
+    if (flipped) {
+      if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
+        e.preventDefault();
+        onNext();
+      }
+      return;
+    }
+    if (e.key === "ArrowRight" || e.key === " ") {
+      e.preventDefault();
+      onKnow();
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      onForgot();
+    }
+  });
   $("btnStats").addEventListener("click", () => {
     if (!state) return;
     renderStats();
@@ -270,6 +346,11 @@ function bind() {
 
 async function init() {
   bind();
+  if (!("speechSynthesis" in window)) {
+    document.querySelectorAll(".link-speak").forEach((b) => {
+      b.hidden = true;
+    });
+  }
   try {
     const res = await fetch("data/words.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
