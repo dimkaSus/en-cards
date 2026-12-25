@@ -72,7 +72,7 @@ function fitWordSize(el, max = 56) {
   }
 }
 
-function showCard(item, { count = true } = {}) {
+function showCard(item, { count = true, animate = true } = {}) {
   current = item;
   const key = wordKey(item);
   if (count) shows.set(key, (shows.get(key) || 0) + 1);
@@ -98,8 +98,10 @@ function showCard(item, { count = true } = {}) {
   $("btnSolid").hidden = false;
 
   card.classList.remove("enter");
-  void card.offsetWidth;
-  card.classList.add("enter");
+  if (animate) {
+    void card.offsetWidth;
+    card.classList.add("enter");
+  }
   renderPips();
 }
 
@@ -160,10 +162,10 @@ function offerUndo() {
 
 function onUndo() {
   if (!undoSnapshot) return;
+  const wasFlying = animating;
   if (animating) {
     clearTimeout(flyTimer);
     animating = false;
-    $("card").classList.remove("fly");
   }
   const snap = undoSnapshot;
   undoSnapshot = null;
@@ -173,7 +175,22 @@ function onUndo() {
   queue = snap.queue;
   shows = snap.shows;
   saveState(storage, state);
-  showCard(snap.item, { count: false });
+  const card = $("card");
+  if (wasFlying) {
+    card.classList.add("snap");
+    card.classList.remove("fly");
+  }
+  showCard(snap.item, { count: false, animate: !wasFlying });
+  if (wasFlying) {
+    void card.offsetWidth;
+    card.classList.remove("snap");
+  }
+}
+
+function dismissUndo() {
+  undoSnapshot = null;
+  clearTimeout(undoTimeout);
+  $("btnUndo").hidden = true;
 }
 
 function speak(word) {
@@ -248,6 +265,7 @@ function renderPips() {
 
 function openMenu() {
   const sheet = $("menuSheet");
+  dismissUndo();
   sheet.inert = false;
   sheet.classList.add("open");
   $("menuBackdrop").hidden = false;
