@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Колода — макет</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --felt: #243329;
+    --felt-deep: #1B2720;
+    --cream: #FBF6E8;
+    --cream-2: #EDE4CF;
+    --ink: #241F16;
+    --muted: #8B8069;
+    --terra: #C6542D;
+    --cream-text: #F5EEDC;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", "DejaVu Serif", serif;
+    --sans: system-ui, -apple-system, "Helvetica Neue", Arial, "DejaVu Sans", sans-serif;
+  }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(120% 90% at 50% 0%, #2B3D31 0%, var(--felt) 45%, var(--felt-deep) 100%);
+    color: var(--cream-text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: max(16px, env(safe-area-inset-top)) 18px max(14px, env(safe-area-inset-bottom));
+    position: relative;
+  }
+
+  .top { position: relative; display: flex; justify-content: center; padding: 8px 0 6px; }
+  .pips { display: flex; gap: 5px; align-items: center; }
+  .pip { width: 6px; height: 6px; border-radius: 50%; background: rgba(245, 238, 220, 0.22); }
+  .pip.done { background: var(--cream-text); }
+  .pip.now { background: var(--terra); box-shadow: 0 0 0 2px rgba(198, 84, 45, 0.35); }
+  .more {
+    position: absolute;
+    right: -2px;
+    top: 0;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(245, 238, 220, 0.12);
+    color: var(--cream-text);
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+  }
+
+  .deck { position: relative; flex: 1; margin: 18px 4px 16px; }
+  .under {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    background: var(--cream-2);
+  }
+  .under.u1 { transform: translateY(7px) scale(0.985); box-shadow: 0 14px 30px -16px rgba(0, 0, 0, 0.5); }
+  .under.u2 { transform: translateY(14px) scale(0.97); background: #E0D5BA; }
+
+  .card {
+    position: absolute;
+    inset: 0;
+    perspective: 1400px;
+    transition: transform 0.34s cubic-bezier(0.3, 0.9, 0.3, 1), opacity 0.3s ease;
+  }
+  .card.fly { transform: translate(46px, -34px) rotate(5deg); opacity: 0; }
+  .card[hidden] { display: none; }
+  .card-inner {
+    position: relative;
+    height: 100%;
+    transform-style: preserve-3d;
+    border-radius: 26px;
+  }
+  .card.flipped .card-inner {
+    transform: rotateY(180deg);
+    transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .face {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    background: var(--cream);
+    box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.55), 0 2px 0 #D9CEB4;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 26px;
+    text-align: center;
+    color: var(--ink);
+  }
+  .back { transform: rotateY(180deg); gap: 16px; }
+  .pos { font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  .word {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 56px;
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .bword {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 20px;
+    color: var(--muted);
+  }
+  .trans {
+    font-family: var(--serif);
+    font-size: 30px;
+    line-height: 1.22;
+    max-width: 24ch;
+  }
+
+  .controls { display: flex; gap: 10px; }
+  .btn {
+    flex: 1;
+    height: 58px;
+    border-radius: 18px;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:active { transform: translateY(2px); }
+  .btn.forgot { background: rgba(245, 238, 220, 0.08); border: 1.5px solid rgba(245, 238, 220, 0.5); color: var(--cream-text); }
+  .btn.know { background: var(--terra); border: 1.5px solid var(--terra); color: #FFF6EF; }
+  .btn.next { background: var(--cream); border: 1.5px solid var(--cream); color: var(--ink); }
+  .btn[hidden] { display: none; }
+
+  .soft {
+    margin: 12px auto 0;
+    border: 0;
+    background: none;
+    color: rgba(245, 238, 220, 0.62);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .backdrop { position: fixed; inset: 0; background: rgba(10, 14, 11, 0.5); z-index: 5; }
+  .backdrop[hidden] { display: none; }
+  .sheet-menu {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    background: var(--cream);
+    color: var(--ink);
+    border-radius: 24px 24px 0 0;
+    padding: 22px 22px max(26px, env(safe-area-inset-bottom));
+    transform: translateY(102%);
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sheet-menu.open { transform: translateY(0); }
+  .sheet-menu h2 { font-family: var(--serif); font-weight: 500; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .sheet-menu ul { list-style: none; }
+  .sheet-menu li + li { border-top: 1px solid rgba(36, 31, 22, 0.14); }
+  .sheet-menu li button {
+    width: 100%;
+    padding: 15px 0;
+    border: 0;
+    background: none;
+    font-family: var(--serif);
+    font-size: 22px;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="pips" id="pips"></div>
+      <button class="more" id="more" type="button" aria-label="Меню">···</button>
+    </header>
+
+    <main class="deck">
+      <div class="under u2"></div>
+      <div class="under u1"></div>
+      <article class="card" id="card">
+        <div class="card-inner">
+          <div class="face front">
+            <span class="pos" id="pos">прилагательное</span>
+            <h1 class="word" id="word">ubiquitous</h1>
+          </div>
+          <div class="face back">
+            <p class="bword" id="bword">ubiquitous</p>
+            <p class="trans" id="trans">вездесущий, повсеместный</p>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <div class="controls">
+      <button class="btn forgot" id="forgot" type="button">Не помню</button>
+      <button class="btn know" id="know" type="button">Помню</button>
+      <button class="btn next" id="next" type="button" hidden>Дальше</button>
+    </div>
+    <button class="soft" id="speak" type="button">знаю твёрдо</button>
+  </div>
+
+  <div class="backdrop" id="backdrop" hidden></div>
+  <div class="sheet-menu" id="menu">
+    <h2>Меню</h2>
+    <ul>
+      <li><button type="button">Слова</button></li>
+      <li><button type="button">Статистика</button></li>
+      <li><button type="button">О приложении</button></li>
+    </ul>
+  </div>
+
+<script>
+  const WORDS = [
+    { w: "ubiquitous", pos: "прилагательное", ru: "вездесущий, повсеместный" },
+    { w: "lethargically", pos: "наречие", ru: "вяло, апатично" },
+    { w: "cloak", pos: "существительное", ru: "плащ, мантия" },
+    { w: "abhor", pos: "глагол", ru: "ненавидеть, гнушаться" },
+  ];
+  const TOTAL = 15;
+  let i = 0;
+  let done = 4;
+  const $ = (id) => document.getElementById(id);
+
+  function renderPips() {
+    const p = $("pips");
+    p.textContent = "";
+    for (let k = 0; k < TOTAL; k++) {
+      const d = document.createElement("span");
+      d.className = "pip" + (k < done ? " done" : k === done ? " now" : "");
+      p.appendChild(d);
+    }
+  }
+
+  function fitWord(el, max) {
+    let fs = max;
+    el.style.fontSize = fs + "px";
+    let guard = 0;
+    while (el.offsetHeight > fs * 1.35 && fs > 26 && guard < 20) {
+      fs *= 0.92;
+      el.style.fontSize = fs + "px";
+      guard += 1;
+    }
+  }
+
+  function showWord() {
+    const w = WORDS[i];
+    $("word").textContent = w.w;
+    fitWord($("word"), 56);
+    $("pos").textContent = w.pos;
+    $("bword").textContent = w.w;
+    $("trans").textContent = w.ru;
+    const card = $("card");
+    card.classList.remove("flipped", "fly");
+    $("next").hidden = true;
+    $("forgot").hidden = false;
+    $("know").hidden = false;
+  }
+
+  $("know").addEventListener("click", () => {
+    if (done < TOTAL) done += 1;
+    renderPips();
+    $("card").classList.add("fly");
+    setTimeout(() => { i = (i + 1) % WORDS.length; showWord(); }, 330);
+  });
+
+  $("forgot").addEventListener("click", () => {
+    $("card").classList.add("flipped");
+    $("forgot").hidden = true;
+    $("know").hidden = true;
+    $("next").hidden = false;
+  });
+
+  $("next").addEventListener("click", () => { i = (i + 1) % WORDS.length; showWord(); });
+  $("speak").addEventListener("click", () => {});
+
+  function openMenu() { $("menu").classList.add("open"); $("backdrop").hidden = false; }
+  function closeMenu() { $("menu").classList.remove("open"); $("backdrop").hidden = true; }
+  $("more").addEventListener("click", openMenu);
+  $("backdrop").addEventListener("click", closeMenu);
+
+  renderPips();
+  showWord();
+</script>
+</body>
+</html>

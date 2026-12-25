@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тихий фокус — макет</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #15140E;
+    --ink: #EFE8D6;
+    --muted: #8A8371;
+    --line: rgba(239, 232, 214, 0.12);
+    --amber: #D9A441;
+    --amber-ink: #1B1708;
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", "DejaVu Serif", serif;
+    --sans: system-ui, -apple-system, "Helvetica Neue", Arial, "DejaVu Sans", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: max(14px, env(safe-area-inset-top)) 22px max(14px, env(safe-area-inset-bottom));
+  }
+
+  .top {
+    display: grid;
+    grid-template-columns: 40px 1fr 40px;
+    align-items: center;
+    padding: 6px 0 10px;
+  }
+  .menu-btn {
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 1;
+    text-align: left;
+    cursor: pointer;
+    padding: 6px 0;
+  }
+  .count { text-align: center; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.12em; color: var(--muted); }
+  .count b { color: var(--ink); font-weight: 600; }
+  .bar { height: 2px; background: var(--line); position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--amber); transition: width 0.3s ease; }
+
+  .stage { flex: 1; min-height: 0; perspective: 1400px; display: flex; }
+  .sheet {
+    position: relative;
+    flex: 1;
+    transform-style: preserve-3d;
+    transition: transform 0.55s cubic-bezier(0.25, 0.7, 0.25, 1);
+  }
+  .sheet.noanim { transition: none !important; }
+  .sheet.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+  .back { transform: rotateY(180deg); }
+  .word {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 56px;
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .pos { margin-top: 18px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+  .dash { width: 26px; height: 1px; background: var(--amber); margin-top: 16px; opacity: 0.8; }
+  .bword { font-family: var(--serif); font-style: italic; font-size: 19px; color: var(--muted); }
+  .trans { margin-top: 16px; font-family: var(--serif); font-size: 31px; line-height: 1.25; max-width: 22ch; }
+
+  .controls { display: flex; gap: 10px; }
+  .btn {
+    flex: 1;
+    height: 56px;
+    border-radius: 14px;
+    font: inherit;
+    font-size: 15.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.forgot { background: transparent; border: 1px solid #3B372A; color: #DDD4BE; }
+  .btn.know { background: var(--amber); border: 1px solid var(--amber); color: var(--amber-ink); }
+  .btn.next { background: var(--ink); border: 1px solid var(--ink); color: var(--bg); }
+  .btn[hidden] { display: none; }
+  .btn:active { transform: translateY(1px); }
+
+  .soft {
+    margin: 12px auto 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    padding: max(18px, env(safe-area-inset-top)) 22px max(14px, env(safe-area-inset-bottom));
+  }
+  .overlay[hidden] { display: none; }
+  .overlay-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 26px; }
+  .overlay-top span { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+  .overlay-top button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; letter-spacing: 0.04em; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .overlay ul { list-style: none; }
+  .overlay li { border-top: 1px solid var(--line); }
+  .overlay li:last-child { border-bottom: 1px solid var(--line); }
+  .overlay li button {
+    width: 100%;
+    padding: 20px 0;
+    border: 0;
+    background: none;
+    font-family: var(--serif);
+    font-size: 27px;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Меню">≡</button>
+      <span class="count"><b id="done">4</b> / 15</span>
+      <span></span>
+    </header>
+    <div class="bar"><i id="fill" style="width: 26%"></i></div>
+
+    <main class="stage">
+      <div class="sheet" id="sheet">
+        <div class="face front">
+          <h1 class="word" id="word">ubiquitous</h1>
+          <span class="pos" id="pos">прилагательное</span>
+          <span class="dash"></span>
+        </div>
+        <div class="face back">
+          <p class="bword" id="bword">ubiquitous</p>
+          <p class="trans" id="trans">вездесущий, повсеместный</p>
+        </div>
+      </div>
+    </main>
+
+    <div class="controls">
+      <button class="btn forgot" id="forgot" type="button">Не помню</button>
+      <button class="btn know" id="know" type="button">Помню</button>
+      <button class="btn next" id="next" type="button" hidden>Дальше</button>
+    </div>
+    <button class="soft" id="speak" type="button">знаю твёрдо</button>
+  </div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="overlay-top">
+      <span>меню</span>
+      <button id="closeMenu" type="button">закрыть</button>
+    </div>
+    <ul>
+      <li><button type="button">Слова</button></li>
+      <li><button type="button">Статистика</button></li>
+      <li><button type="button">О приложении</button></li>
+    </ul>
+  </div>
+
+<script>
+  const WORDS = [
+    { w: "ubiquitous", pos: "прилагательное", ru: "вездесущий, повсеместный" },
+    { w: "lethargically", pos: "наречие", ru: "вяло, апатично" },
+    { w: "cloak", pos: "существительное", ru: "плащ, мантия" },
+    { w: "abhor", pos: "глагол", ru: "ненавидеть, гнушаться" },
+  ];
+  const TOTAL = 15;
+  let i = 0;
+  let done = 4;
+  const $ = (id) => document.getElementById(id);
+
+  function render() {
+    $("done").textContent = done;
+    $("fill").style.width = Math.round((done / TOTAL) * 100) + "%";
+  }
+
+  function fitWord(el, max) {
+    let fs = max;
+    el.style.fontSize = fs + "px";
+    let guard = 0;
+    while (el.offsetHeight > fs * 1.35 && fs > 26 && guard < 20) {
+      fs *= 0.92;
+      el.style.fontSize = fs + "px";
+      guard += 1;
+    }
+  }
+
+  function showWord() {
+    const w = WORDS[i];
+    $("word").textContent = w.w;
+    fitWord($("word"), 56);
+    $("pos").textContent = w.pos;
+    $("bword").textContent = w.w;
+    $("trans").textContent = w.ru;
+    const sheet = $("sheet");
+    sheet.classList.add("noanim");
+    sheet.classList.remove("flipped");
+    void sheet.offsetWidth;
+    sheet.classList.remove("noanim");
+    $("next").hidden = true;
+    $("forgot").hidden = false;
+    $("know").hidden = false;
+  }
+
+  $("know").addEventListener("click", () => {
+    if (done < TOTAL) done += 1;
+    render();
+    i = (i + 1) % WORDS.length;
+    showWord();
+  });
+
+  $("forgot").addEventListener("click", () => {
+    $("sheet").classList.add("flipped");
+    $("forgot").hidden = true;
+    $("know").hidden = true;
+    $("next").hidden = false;
+  });
+
+  $("next").addEventListener("click", () => { i = (i + 1) % WORDS.length; showWord(); });
+  $("speak").addEventListener("click", () => {});
+  $("menuBtn").addEventListener("click", () => { $("overlay").hidden = false; });
+  $("closeMenu").addEventListener("click", () => { $("overlay").hidden = true; });
+
+  render();
+  showWord();
+</script>
+</body>
+</html>

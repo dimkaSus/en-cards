@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Афиша — макет</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #F2EFE4;
+    --ink: #12110E;
+    --muted: #6E6A5D;
+    --line: rgba(18, 17, 14, 0.16);
+    --accent: #D6402B;
+    --sans: "Helvetica Neue", Arial, "DejaVu Sans", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: max(18px, env(safe-area-inset-top)) 20px max(14px, env(safe-area-inset-bottom));
+    position: relative;
+  }
+  .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .brand { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+  .count { font-family: var(--mono); font-size: 13px; letter-spacing: 0.04em; }
+  .count b { font-weight: 700; }
+  .ticks { display: flex; gap: 3px; margin-top: 10px; }
+  .tick { flex: 1; height: 3px; background: var(--line); }
+  .tick.done { background: var(--ink); }
+  .tick.now { background: var(--accent); }
+
+  .stage { flex: 1; min-height: 0; perspective: 1400px; display: flex; margin-top: 8px; }
+  .sheet {
+    position: relative;
+    flex: 1;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.17s ease;
+  }
+  .sheet.noanim { transition: none !important; }
+  .sheet.leave { transform: translateY(-16px); opacity: 0; transition: transform 0.17s ease-in, opacity 0.17s ease-in; }
+  .sheet.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .back { transform: rotateY(180deg); }
+  .pos { font-size: 11px; font-weight: 600; letter-spacing: 0.18em; color: var(--muted); }
+  .word {
+    font-weight: 800;
+    font-size: 50px;
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  .word.small { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; color: var(--muted); }
+  .trans {
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    max-width: 12ch;
+  }
+  .trans.rule { border-left: 4px solid var(--accent); padding-left: 12px; }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn {
+    height: 60px;
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .btn:active { background: var(--ink); color: var(--paper); }
+  .btn.solid { background: var(--ink); color: var(--paper); }
+  .btn.solid:active { background: var(--accent); border-color: var(--accent); }
+  .btn.next { grid-column: 1 / -1; background: var(--accent); border-color: var(--accent); color: #FFF6F1; }
+  .btn[hidden] { display: none; }
+
+  .soft {
+    margin: 10px auto 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .more {
+    position: fixed;
+    right: 16px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    width: 42px;
+    height: 42px;
+    border: 1.5px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 18px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+
+  .menu {
+    position: fixed;
+    inset: 0;
+    background: var(--paper);
+    display: flex;
+    flex-direction: column;
+    padding: max(18px, env(safe-area-inset-top)) 20px max(14px, env(safe-area-inset-bottom));
+    z-index: 10;
+  }
+  .menu[hidden] { display: none; }
+  .menu-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px; }
+  .menu-top span { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+  .menu-top button { border: 0; background: none; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; color: var(--ink); }
+  .menu ul { list-style: none; }
+  .menu li { border-top: 1.5px solid var(--ink); }
+  .menu li:last-child { border-bottom: 1.5px solid var(--ink); }
+  .menu li button {
+    width: 100%;
+    padding: 18px 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .menu li button:active { color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <span class="brand">карточки</span>
+      <span class="count"><b id="done">4</b>/15</span>
+    </header>
+    <div class="ticks" id="ticks"></div>
+
+    <main class="stage">
+      <div class="sheet" id="sheet">
+        <div class="face front">
+          <span class="pos" id="pos">ПРИЛАГАТЕЛЬНОЕ</span>
+          <h1 class="word" id="word">ubiquitous</h1>
+        </div>
+        <div class="face back">
+          <span class="pos" id="bpos">ПРИЛАГАТЕЛЬНОЕ</span>
+          <h1 class="word small" id="bword">ubiquitous</h1>
+          <p class="trans rule" id="trans">вездесущий, повсеместный</p>
+        </div>
+      </div>
+    </main>
+
+    <div class="controls">
+      <button class="btn" id="forgot" type="button">Не помню</button>
+      <button class="btn solid" id="know" type="button">Помню</button>
+      <button class="btn next" id="next" type="button" hidden>Дальше</button>
+    </div>
+    <button class="soft" id="speak" type="button">произнести</button>
+    <button class="more" id="more" type="button" aria-label="Меню">···</button>
+  </div>
+
+  <div class="menu" id="menu" hidden>
+    <div class="menu-top">
+      <span>меню</span>
+      <button id="closeMenu" type="button">закрыть</button>
+    </div>
+    <ul>
+      <li><button type="button">Слова</button></li>
+      <li><button type="button">Статистика</button></li>
+      <li><button type="button">О приложении</button></li>
+    </ul>
+  </div>
+
+<script>
+  const WORDS = [
+    { w: "ubiquitous", pos: "прилагательное", ru: "вездесущий, повсеместный" },
+    { w: "lethargically", pos: "наречие", ru: "вяло, апатично" },
+    { w: "cloak", pos: "существительное", ru: "плащ, мантия" },
+    { w: "abhor", pos: "глагол", ru: "ненавидеть, гнушаться" },
+  ];
+  const TOTAL = 15;
+  let i = 0;
+  let done = 4;
+  const $ = (id) => document.getElementById(id);
+
+  function renderTicks() {
+    const t = $("ticks");
+    t.innerHTML = "";
+    for (let k = 0; k < TOTAL; k++) {
+      const b = document.createElement("span");
+      b.className = "tick" + (k < done ? " done" : k === done ? " now" : "");
+      t.appendChild(b);
+    }
+    $("done").textContent = done;
+  }
+
+  function fitWord(el, max) {
+    let fs = max;
+    el.style.fontSize = fs + "px";
+    let guard = 0;
+    while (el.offsetHeight > fs * 1.35 && fs > 24 && guard < 20) {
+      fs *= 0.92;
+      el.style.fontSize = fs + "px";
+      guard += 1;
+    }
+  }
+
+  function showWord() {
+    const w = WORDS[i];
+    $("word").textContent = w.w;
+    fitWord($("word"), 50);
+    $("pos").textContent = w.pos.toUpperCase();
+    $("bword").textContent = w.w;
+    $("bpos").textContent = w.pos.toUpperCase();
+    $("trans").textContent = w.ru;
+    const sheet = $("sheet");
+    sheet.classList.add("noanim");
+    sheet.classList.remove("flipped", "leave");
+    void sheet.offsetWidth;
+    sheet.classList.remove("noanim");
+    $("next").hidden = true;
+    $("forgot").hidden = false;
+    $("know").hidden = false;
+  }
+
+  $("know").addEventListener("click", () => {
+    if (done < TOTAL) done += 1;
+    renderTicks();
+    $("sheet").classList.add("leave");
+    setTimeout(() => { i = (i + 1) % WORDS.length; showWord(); }, 170);
+  });
+
+  $("forgot").addEventListener("click", () => {
+    $("sheet").classList.add("flipped");
+    $("forgot").hidden = true;
+    $("know").hidden = true;
+    $("next").hidden = false;
+  });
+
+  $("next").addEventListener("click", () => { i = (i + 1) % WORDS.length; showWord(); });
+  $("speak").addEventListener("click", () => {});
+  $("more").addEventListener("click", () => { $("menu").hidden = false; });
+  $("closeMenu").addEventListener("click", () => { $("menu").hidden = true; });
+
+  renderTicks();
+  showWord();
+</script>
+</body>
+</html>
