@@ -39,6 +39,9 @@ let shows = new Map();
 let undoSnapshot = null;
 let undoTimeout = 0;
 const UNDO_WINDOW_MS = 5000;
+let animating = false;
+let flyTimer = 0;
+const FLY_MS = 330;
 const WEEKDAYS_RU = ["вс", "пн", "вт", "ср", "чт", "пт", "сб"];
 
 // Двойной тап по «Помню» не должен оценивать следующую, ещё не показанную карточку.
@@ -157,6 +160,11 @@ function offerUndo() {
 
 function onUndo() {
   if (!undoSnapshot) return;
+  if (animating) {
+    clearTimeout(flyTimer);
+    animating = false;
+    $("card").classList.remove("fly");
+  }
   const snap = undoSnapshot;
   undoSnapshot = null;
   clearTimeout(undoTimeout);
@@ -278,20 +286,42 @@ function renderWordsList() {
   ul.appendChild(frag);
 }
 
+function reduceMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+function flyOut() {
+  if (reduceMotion()) {
+    advance();
+    return;
+  }
+  const card = $("card");
+  animating = true;
+  card.classList.add("fly");
+  flyTimer = setTimeout(() => {
+    animating = false;
+    card.classList.add("snap");
+    card.classList.remove("fly");
+    advance();
+    void card.offsetWidth;
+    card.classList.remove("snap");
+  }, FLY_MS);
+}
+
 function onKnow() {
-  if (!current || locked()) return;
+  if (!current || locked() || animating) return;
   applyAnswer(current, "know");
-  advance();
+  flyOut();
 }
 
 function onSolid() {
-  if (!current || locked()) return;
+  if (!current || locked() || animating) return;
   applyAnswer(current, "solid");
-  advance();
+  flyOut();
 }
 
 function onForgot() {
-  if (!current || locked()) return;
+  if (!current || locked() || animating) return;
   applyAnswer(current, "forgot");
   $("translation").textContent = current.ru;
   $("translation").hidden = false;
@@ -303,7 +333,7 @@ function onForgot() {
 }
 
 function onNext() {
-  if (!current) return;
+  if (!current || animating) return;
   const key = wordKey(current);
   if ((shows.get(key) || 0) < MAX_SHOWS_PER_SESSION) {
     queue.push(current);
